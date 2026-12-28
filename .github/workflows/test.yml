@@ -1,0 +1,32 @@
+name: Test
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Test platform
+        type: choice
+        options: [ubuntu-24.04, xcode-27]
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: corepack pnpm install --frozen-lockfile --ignore-scripts
+      - run: corepack pnpm check
+      - run: corepack pnpm test
+      - name: Check the packed extension in Pi
+        run: |
+          temp=$(mktemp -d)
+          npm pack --pack-destination "$temp"
+          tar xzf "$temp"/mrsmithz-pi-context-*.tgz -C "$temp"
+          node scripts/check-package.ts "$temp/package"
