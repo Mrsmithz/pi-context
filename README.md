@@ -72,23 +72,26 @@ cd "$HOME/workspace/order-service"
 pi
 ```
 
-Run one command at a time while Pi is idle. Each valid command starts a normal agent turn. The current checkout is always a source. Add other **trusted** Git roots explicitly, relative to Pi's working directory or absolute. Use double quotes for paths with spaces. No shell expansion or automatic sibling scanning.
+Run one command at a time while Pi is idle. After the scope, describe what you want in plain language. No directory list or quoting is required. Omit the request for a general pass over the current checkout.
 
 ```text
-/knowledge init engineering ../payment-service
-/knowledge init system ../payment-service ../robot-automation "../browser tests"
+/knowledge init engineering Document our TypeScript conventions and how CI enforces them.
+/knowledge init system Trace checkout retries through payment-service and map the tests in robot-automation.
 ```
+
+Each valid command starts an agent turn. Pi starts from the current checkout. Name any other trusted sources in the request; include paths if helpful. The extension passes the request as text rather than resolving it as paths. Pi is instructed to ask about ambiguous sources, not scan the workspace. The configured destination stays the same.
 
 `init` asks Pi to create the directory and `INDEX.md` from evidence, not a template. The parent directory must exist. Use separate real paths outside the source checkouts, without symlinks. If the index already exists, use `update` instead. Engineering patterns are observations for review, not approved team policy. System notes connect flows to source and test paths rather than duplicating schemas.
 
 ```text
 /knowledge update project
-/knowledge update engineering ../payment-service
-/knowledge update system ../payment-service ../robot-automation "../browser tests"
-/knowledge update system --prune ../payment-service ../robot-automation "../browser tests"
+/knowledge update project Explain how we now prevent duplicate orders.
+/knowledge update engineering Recheck our CI rules after migrating to Vitest.
+/knowledge update system Refresh the checkout flow using payment-service and robot-automation.
+/knowledge update system --prune Retire obsolete checkout suite links after verifying their replacements in robot-automation.
 ```
 
-`update` starts from an existing index. `project` targets only `docs/memory/` in the current checkout. Repeat the relevant sources on each run. By default Pi corrects changed facts and lists proposed removals. Add `--prune` immediately after any update scope to ask Pi to remove individual obsolete claims or links with direct evidence from their owner and explain each removal.
+`update` starts from an existing index. `project` targets only `docs/memory/` in the current checkout. Name any additional sources on each run. By default Pi corrects changed facts and lists proposed removals. Add `--prune` immediately after any update scope to ask Pi to remove individual obsolete claims or links with direct evidence from their owner and explain each removal.
 
 For example, a verified suite rename can retire the old path. An unavailable test repository is **not** proof a suite was deleted. Pi is instructed to preserve uncertain claims, approved standards, decisions, incident history and whole files. Review the diff: these are agent instructions, not filesystem restrictions. The extension does not commit the result.
 

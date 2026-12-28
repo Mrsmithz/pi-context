@@ -9,15 +9,12 @@ function fixture(t: TestContext) {
   const base = mkdtempSync(join(realpathSync(tmpdir()), 'pi-knowledge-'));
   t.after(() => rmSync(base, { recursive: true, force: true }));
   const repo = join(base, 'orders');
-  const automation = join(base, 'browser tests');
   const engineering = join(base, 'engineering');
   const system = join(base, 'system');
   mkdirSync(join(repo, '.git'), { recursive: true });
   mkdirSync(join(repo, 'src'));
-  mkdirSync(automation);
-  writeFileSync(join(automation, '.git'), 'gitdir: /elsewhere');
   const env = { PI_ENGINEERING_DIR: engineering, PI_SYSTEM_DIR: system };
-  return { base, repo, automation, engineering, system, env };
+  return { base, repo, engineering, system, env };
 }
 
 function index(dir: string) {
@@ -39,16 +36,19 @@ test('system discovery is optional and supplies a read-only pointer, not the doc
   assert.doesNotMatch(text, /PRIVATE/);
 });
 
-test('initialize from the current checkout and explicitly listed roots without writing files', t => {
-  const { repo, automation, engineering, system, env } = fixture(t);
-  const task = knowledgeTask(join(repo, 'src'), 'init system "../../browser tests"', env);
-  assert.ok(task.includes(JSON.stringify([repo, automation])));
+test('init takes a free-form request from a source subdirectory without resolving prose as paths', t => {
+  const { repo, engineering, system, env } = fixture(t);
+  const request = 'Trace "checkout retries" in  order-service.\nInclude Playwright from ../browser tests.';
+  const task = knowledgeTask(join(repo, 'src'), `init system ${request}`, env);
+  assert.ok(task.includes(request));
+  assert.ok(task.includes(repo));
   assert.ok(task.includes(system));
   assert.match(task, /Robot Framework or Playwright/);
   assert.match(task, /Do not prune/);
   assert.equal(existsSync(system), false);
   mkdirSync(engineering);
-  const standards = knowledgeTask(repo, 'init engineering', env);
+  const standards = knowledgeTask(repo, 'init engineering Explain this team’s CI conventions.', env);
+  assert.match(standards, /Explain this team’s CI conventions\./);
   assert.ok(standards.includes(engineering));
   assert.match(standards, /Observed/);
   assert.doesNotMatch(standards, /browser tests/);
@@ -72,7 +72,13 @@ test('only explicit prune authorizes removal of disproved claims and never files
     const normal = knowledgeTask(repo, `update ${scope}`, env);
     assert.match(normal, /Do not prune/);
     assert.ok(normal.includes(dir));
-    const task = knowledgeTask(repo, `update ${scope} --prune`, env);
+    const request = 'Check renamed smoke tests, not --prune examples.';
+    const scoped = knowledgeTask(repo, `update ${scope} ${request}`, env);
+    assert.ok(scoped.includes(request));
+    assert.match(scoped, /Do not prune/);
+    const task = knowledgeTask(repo, `update ${scope} --prune ${request}`, env);
+    assert.ok(task.includes(request));
+    assert.match(knowledgeTask(repo, `update ${scope} --prune`, env), /Prune only/);
     assert.match(task, /directly disproved/);
     assert.match(task, /Do not delete files/);
     assert.match(task, /Preserve decisions, incidents/);
@@ -81,9 +87,9 @@ test('only explicit prune authorizes removal of disproved claims and never files
   }
 });
 
-test('reject malformed commands, implicit workspace scans, linked paths and overlapping layers', t => {
+test('reject malformed commands, linked paths and overlapping layers', t => {
   const { base, repo, system, engineering, env } = fixture(t);
-  for (const args of ['', 'init', 'init project', 'init system --prune', 'update all', 'update system --force', 'init system "../browser tests', 'init system ..', 'init system src']) {
+  for (const args of ['', 'init', 'init project', 'init system --prune', 'update all', 'update system --force', 'update system --pruned', 'update system --prune --prune']) {
     assert.throws(() => knowledgeTask(repo, args, env), args);
   }
   assert.throws(() => knowledgeTask(base, 'init system', env), /Git checkout/);
