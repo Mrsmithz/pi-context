@@ -63,7 +63,7 @@ Use a separate `PI_SYSTEM_DIR` per product. For changes spanning repositories, t
 
 ## `/knowledge` commands
 
-Start Pi in a trusted source checkout, not the destination. For example, with sibling repositories in `~/workspace`:
+Start Pi in a trusted source checkout or in the configured knowledge repository itself. For example, with sibling repositories in `~/workspace`:
 
 ```sh
 export PI_ENGINEERING_DIR="$HOME/workspace/engineering"
@@ -72,14 +72,23 @@ cd "$HOME/workspace/order-service"
 pi
 ```
 
-Run one command at a time while Pi is idle. After the scope, describe what you want in plain language. No directory list or quoting is required. Omit the request for a general pass over the current checkout.
+Run one command at a time while Pi is idle. After the scope, describe what you want in plain language. From a source checkout, omit the request for a general pass over that checkout.
 
 ```text
 /knowledge init engineering Document our TypeScript conventions and how CI enforces them.
 /knowledge init system Trace checkout retries through payment-service and map the tests in robot-automation.
 ```
 
-Each valid command starts an agent turn. Pi starts from the current checkout. Name any other trusted sources in the request; include paths if helpful. The extension passes the request as text rather than resolving it as paths. Pi is instructed to ask about ambiguous sources, not scan the workspace. The configured destination stays the same.
+Each valid command starts an agent turn. The extension passes your request as text, not a list of paths. Name other trusted sources directly in your request.
+
+**From a knowledge repository:** start Pi in `$PI_ENGINEERING_DIR` or `$PI_SYSTEM_DIR` (or a subdirectory). The configured directory must equal the Git checkout root for that scope. For example, from the engineering repository:
+
+```text
+/knowledge init engineering Derive testing conventions from the Rust services under ../backend.
+/knowledge update engineering --prune Check our API standards against ../order-service and ../payment-service.
+```
+
+Here the checkout is the destination, not evidence for its own claims. Pi is asked to use the sources you identify and ask for clarification if they're missing or ambiguous. The same applies to `init system` and `update system` in the system knowledge repository. Shared targets cannot contain the current checkout or be nested under it.
 
 `init` asks Pi to create the directory and `INDEX.md` from evidence, not a template. The parent directory must exist. Use separate real paths outside the source checkouts, without symlinks. If the index already exists, use `update` instead. Engineering patterns are observations for review, not approved team policy. System notes connect flows to source and test paths rather than duplicating schemas.
 

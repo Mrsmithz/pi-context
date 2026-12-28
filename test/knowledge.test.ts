@@ -87,13 +87,34 @@ test('only explicit prune authorizes removal of disproved claims and never files
   }
 });
 
+test('a shared knowledge checkout is the destination, not evidence for its own claims', t => {
+  const { engineering, system, env } = fixture(t);
+  for (const [scope, dir] of [['engineering', engineering], ['system', system]]) {
+    mkdirSync(join(dir, '.git'), { recursive: true });
+    const init = knowledgeTask(dir, `init ${scope} Inspect services under ../backend`, env);
+    assert.match(init, /destination only/);
+    assert.match(init, /Inspect services under ..\/backend/);
+    assert.doesNotMatch(init, /Start from/);
+    index(dir);
+    const subdir = join(dir, 'notes');
+    mkdirSync(subdir);
+    const update = knowledgeTask(subdir, `update ${scope} --prune`, env);
+    assert.match(update, /destination only/);
+    assert.match(update, /Ask.*source/);
+    assert.match(update, /Prune only/);
+    assert.ok(update.includes(JSON.stringify(dir)));
+    assert.throws(() => knowledgeTask(dir, `init ${scope}`, env), /Already initialized/);
+    assert.throws(() => knowledgeTask(dir, `update ${scope}`, { ...env, PI_ENGINEERING_DIR: dir, PI_SYSTEM_DIR: dir }), /separate/);
+  }
+});
+
 test('reject malformed commands, linked paths and overlapping layers', t => {
   const { base, repo, system, engineering, env } = fixture(t);
   for (const args of ['', 'init', 'init project', 'init system --prune', 'update all', 'update system --force', 'update system --pruned', 'update system --prune --prune']) {
     assert.throws(() => knowledgeTask(repo, args, env), args);
   }
   assert.throws(() => knowledgeTask(base, 'init system', env), /Git checkout/);
-  for (const path of ['../system', '/', repo, base, join(repo, 'notes'), engineering, join(base, 'bad\npath')]) {
+  for (const path of ['../system', '/', base, join(repo, 'notes'), engineering, join(base, 'bad\npath')]) {
     assert.throws(() => knowledgeTask(repo, 'init system', { ...env, PI_SYSTEM_DIR: path }), path);
   }
   mkdirSync(engineering);

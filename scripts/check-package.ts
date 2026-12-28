@@ -52,6 +52,13 @@ try {
         assert.equal(calls.length, 2);
         assert.match(calls[1], /Prune only/);
         assert.match(calls[1], /Recheck the Jest migration\./);
+        process.env.PI_ENGINEERING_DIR = join(root, 'project');
+        await session.prompt('/knowledge init engineering Compare services under ../backend.');
+        await session.waitForIdle();
+        assert.equal(calls.length, 3);
+        assert.match(calls[2], /destination only/);
+        assert.match(calls[2], /Compare services under/);
+        process.env.PI_ENGINEERING_DIR = shared;
       }
       const prompt = async () => {
         const result = await session.extensionRunner.emitBeforeAgentStart(
