@@ -8,6 +8,7 @@ const agentDir = join(root, 'agent');
 const cwd = join(root, 'project/src');
 const shared = join(root, 'shared');
 const packageDir = resolve(process.argv[2]);
+process.env.PI_SYSTEM_DIR = join(root, 'system');
 Object.assign(process.env, { HOME: root, PI_CODING_AGENT_DIR: agentDir, PI_ENGINEERING_DIR: shared, PI_OFFLINE: '1' });
 
 try {
@@ -32,6 +33,24 @@ try {
     try {
       const errors: unknown[] = [];
       await session.bindExtensions({ onError: e => errors.push(e) });
+      const calls: string[] = [];
+      session.agent.prompt = async messages => { calls.push(JSON.stringify(messages)); };
+      assert.ok(session.extensionRunner.getCommand('knowledge'));
+      await session.prompt('/knowledge init system');
+      await session.waitForIdle();
+      assert.deepEqual(errors, []);
+      assert.equal(calls.length, projectTrusted ? 1 : 0);
+      if (projectTrusted) {
+        assert.match(calls[0], /Knowledge init: system/);
+        assert.doesNotMatch(calls[0], /PRIVATE|read shared standards|Create .*GLOSSARY/);
+        await session.prompt('/knowledge update system --prune');
+        await session.waitForIdle();
+        assert.equal(calls.length, 1);
+        await session.prompt('/knowledge update engineering --prune');
+        await session.waitForIdle();
+        assert.equal(calls.length, 2);
+        assert.match(calls[1], /Prune only/);
+      }
       const prompt = async () => {
         const result = await session.extensionRunner.emitBeforeAgentStart(
           { messageType: 'user', prompt: 'Investigate' },
@@ -73,7 +92,7 @@ try {
       session.dispose();
     }
   }
-  console.log('Packed Pi extension: trust, discovery, prompt and refresh checks passed.');
+  console.log('Packed Pi extension: trust, knowledge commands, discovery, prompt and refresh checks passed.');
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

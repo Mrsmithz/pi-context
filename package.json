@@ -1,13 +1,13 @@
 {
   "name": "@mrsmithz/pi-context",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Point Pi to shared engineering standards and Git-managed project notes in trusted checkouts.",
   "keywords": ["pi-package", "pi-extension", "markdown", "engineering-standards"],
   "repository": { "type": "git", "url": "git+https://github.com/Mrsmithz/pi-context.git" },
   "homepage": "https://github.com/Mrsmithz/pi-context#readme",
   "bugs": "https://github.com/Mrsmithz/pi-context/issues",
   "type": "module",
-  "files": ["index.ts"],
+  "files": ["index.ts", "examples"],
   "pi": { "extensions": ["./index.ts"] },
   "packageManager": "pnpm@10.28.2",
   "scripts": {
