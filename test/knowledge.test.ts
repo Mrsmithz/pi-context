@@ -55,6 +55,35 @@ test('init takes a free-form request from a source subdirectory without resolvin
   assert.equal(existsSync(join(engineering, 'INDEX.md')), false);
 });
 
+test('only shared commands load their own optional structure and example', t => {
+  const { repo, engineering, system, env } = fixture(t);
+  const engineeringInit = knowledgeTask(repo, 'init engineering', env);
+  const systemInit = knowledgeTask(repo, 'init system', env);
+  index(engineering);
+  index(system);
+  index(join(repo, 'docs/memory'));
+  for (const task of [engineeringInit, knowledgeTask(repo, 'update engineering', env)]) {
+    assert.match(task, /Engineering authoring guide/);
+    assert.match(task, /frameworks\//);
+    assert.match(task, /examples\/engineering\/INDEX.md/);
+    assert.doesNotMatch(task, /System knowledge authoring guide|examples\/system-knowledge\//);
+  }
+  for (const task of [systemInit, knowledgeTask(repo, 'update system --prune', env)]) {
+    assert.match(task, /System knowledge authoring guide/);
+    assert.match(task, /integrations\//);
+    assert.match(task, /examples\/system-knowledge\/INDEX.md/);
+    assert.doesNotMatch(task, /Engineering authoring guide|examples\/engineering\//);
+  }
+  for (const task of [engineeringInit, systemInit]) {
+    assert.match(task, /Only INDEX.md is required/);
+    assert.match(task, /empty directories/);
+    assert.match(task, /never copy/i);
+  }
+  for (const task of [knowledgeTask(repo, 'update project', env), guidance(repo, engineering, system)!]) {
+    assert.doesNotMatch(task, /authoring guide|examples\//);
+  }
+});
+
 test('init never targets an existing index and update does not bootstrap', t => {
   const { repo, env, system } = fixture(t);
   assert.throws(() => knowledgeTask(repo, 'update system', env), /init system/);
@@ -94,7 +123,7 @@ test('a shared knowledge checkout is the destination, not evidence for its own c
     const init = knowledgeTask(dir, `init ${scope} Inspect services under ../backend`, env);
     assert.match(init, /destination only/);
     assert.match(init, /Inspect services under ..\/backend/);
-    assert.doesNotMatch(init, /Start from/);
+    assert.ok(!init.includes(`Start from ${JSON.stringify(dir)}`));
     index(dir);
     const subdir = join(dir, 'notes');
     mkdirSync(subdir);
