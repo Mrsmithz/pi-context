@@ -55,13 +55,48 @@ export PI_ENGINEERING_DIR="$HOME/workspace/engineering"
 pi
 ```
 
-Use that index to link to team standards. The extension asks Pi to read it without modifying it. It never clones or updates a standards checkout. If the configured index is missing, Pi is asked to report the gap. Project guidance works without this variable.
+During ordinary work Pi reads the index without updating it. If the configured index is missing, Pi is asked to report the gap. Project guidance works without this variable.
+
+## Cross-repository knowledge
+
+Use a separate `PI_SYSTEM_DIR` per product. For changes spanning repositories, the agent is prompted to consult its [index](examples/system-knowledge/INDEX.md), follow relevant business flows, and check the actual services, contracts and automated tests. Ordinary project work does not authorize edits to this shared memory or other repositories.
+
+## `/knowledge` commands
+
+Start Pi in a trusted source checkout, not the destination. For example, with sibling repositories in `~/workspace`:
+
+```sh
+export PI_ENGINEERING_DIR="$HOME/workspace/engineering"
+export PI_SYSTEM_DIR="$HOME/workspace/system-knowledge"
+cd "$HOME/workspace/order-service"
+pi
+```
+
+Run one command at a time while Pi is idle. Each valid command starts a normal agent turn. The current checkout is always a source. Add other **trusted** Git roots explicitly, relative to Pi's working directory or absolute. Use double quotes for paths with spaces. No shell expansion or automatic sibling scanning.
+
+```text
+/knowledge init engineering ../payment-service
+/knowledge init system ../payment-service ../robot-automation "../browser tests"
+```
+
+`init` asks Pi to create the directory and `INDEX.md` from evidence, not a template. The parent directory must exist. Use separate real paths outside the source checkouts, without symlinks. If the index already exists, use `update` instead. Engineering patterns are observations for review, not approved team policy. System notes connect flows to source and test paths rather than duplicating schemas.
+
+```text
+/knowledge update project
+/knowledge update engineering ../payment-service
+/knowledge update system ../payment-service ../robot-automation "../browser tests"
+/knowledge update system --prune ../payment-service ../robot-automation "../browser tests"
+```
+
+`update` starts from an existing index. `project` targets only `docs/memory/` in the current checkout. Repeat the relevant sources on each run. By default Pi corrects changed facts and lists proposed removals. Add `--prune` immediately after any update scope to ask Pi to remove individual obsolete claims or links with direct evidence from their owner and explain each removal.
+
+For example, a verified suite rename can retire the old path. An unavailable test repository is **not** proof a suite was deleted. Pi is instructed to preserve uncertain claims, approved standards, decisions, incident history and whole files. Review the diff: these are agent instructions, not filesystem restrictions. The extension does not commit the result.
 
 ## Boundaries
 
 - Guidance is active in trusted Git checkouts, including worktrees and subdirectories. Nested repositories get their own paths. The extension skips symlinks and conflicting file types. It does not replace `AGENTS.md`.
 - Pi is instructed not to write docs during questions, reviews or tasks with narrower scope. It should skip claims that lack evidence, not create placeholders. This is model guidance, not a permission system or a guarantee. Check the diff and verify the facts.
-- The extension supplies paths and instructions, not document bodies. It does not write files itself, save transcripts, make network requests or schedule extra turns. Normal agent reads and writes can incur model usage. Paths and files Pi reads can reach the selected model. Keep secrets out of notes.
+- The extension supplies paths and instructions, not document bodies. It does not write files itself, save transcripts, make network requests or schedule background turns. Normal agent reads and writes can incur model usage. Paths and files Pi reads can reach the selected model. Keep secrets out of notes.
 
 Remove with `pi remove npm:@mrsmithz/pi-context`. Existing Markdown files stay in the project.
 
