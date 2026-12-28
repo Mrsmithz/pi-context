@@ -1,37 +1,36 @@
 # pi-context
 
-Give Pi a starting point for shared engineering standards and project knowledge. Keep the knowledge in Markdown, review changes in Git, and let the agent read only the notes relevant to the task.
+A TypeScript extension that asks Pi to create and maintain project knowledge from the code it works on. Keep your glossary, architecture decisions and project notes in Git. No database, indexing service or manual setup files.
 
 ## Install
-
-Tested with Pi 1.12.0. Install the scoped package, not the unrelated `pi-context` package on npm:
 
 ```sh
 pi install npm:@mrsmithz/pi-context
 ```
 
-Or try it for one session without adding it to Pi settings:
+Use the scoped name. The unscoped `pi-context` package on npm is unrelated. Tested with Pi 1.12.0.
+
+To try it for one session without changing settings:
 
 ```sh
 pi -e npm:@mrsmithz/pi-context
 ```
 
-Use a trusted Git checkout and configure one or both sources below. With neither configured the extension adds nothing to the prompt. Pi's normal `AGENTS.md` discovery is unchanged.
+## How it works
 
-## Project notes
+Start Pi in a **trusted Git checkout** and ask it to make a change. You don't have to create any Markdown files first. Before each task, the extension checks which files exist in the nearest Git checkout and adds guidance to the system prompt. Pi uses its normal tools to inspect the project and write the docs alongside authorized changes.
 
-Create `docs/memory/INDEX.md` at the repository root. Start with one useful fact or link to an existing document. For example:
+| Path | What the agent should put there |
+| --- | --- |
+| [docs/memory/INDEX.md](docs/memory/INDEX.md) | Facts that matter for future work, with links to code, tests and supporting documents. |
+| [GLOSSARY.md](GLOSSARY.md) | The project's own terms and what they mean. |
+| [docs/adr/](docs/adr/) | Numbered architecture decision records. Start with a consequential choice the code demonstrates. Mark it **Observed** if there's no evidence of approval. |
 
-```md
-# Project knowledge
+For example, ask Pi to fix a duplicate delivery bug. It can link the regression test from the index, define what counts as a delivery, and document an existing deduplication boundary. It should not invent why a storage backend was chosen. If a relevant decision is already documented, Pi should reuse it rather than creating another record for the task.
 
-- Changing retry behavior? Read the [delivery contract](../delivery.md)
-  and run the [duplicate delivery tests](../../test/delivery.test.js).
-```
+Want docs before changing code? Ask Pi to **document this project from its source and tests**. Review the resulting diff like any other change.
 
-Use paths that exist in your repository. Ask Pi to investigate a relevant task. It gets a pointer to the index, not a copy of every document. When changing code, Pi is encouraged to correct conflicting notes, link evidence and preserve the reason for a change when the code alone can't explain it. Check the diff before committing. Historical notes are not permission to act.
-
-## Shared standards
+## Optional shared standards
 
 Set `PI_ENGINEERING_DIR` to the real absolute path of a trusted local directory containing `INDEX.md`:
 
@@ -40,17 +39,24 @@ export PI_ENGINEERING_DIR="$HOME/workspace/engineering"
 pi
 ```
 
-Use this index to link to applicable standards, for example testing, error handling or language conventions. The extension never clones or updates that checkout. If the configured index is missing, Pi is asked to disclose the gap. Unset the variable to use project notes alone.
+Use that index to link to team standards. The extension asks Pi to read it without modifying it. It never clones or updates a standards checkout. If the configured index is missing, Pi is asked to report the gap. Project guidance works without this variable.
 
-## Behavior and limits
+## Boundaries
 
-- Before each task in a trusted checkout, the extension finds the nearest `.git` directory or worktree marker. Paths work from subdirectories. Nested repositories do not inherit the outer project's notes.
-- When a source is configured, the extension also points to `GLOSSARY.md` and `docs/adr/` if present. Use real files and directories, not symlinks.
-- The extension adds instructions and paths to Pi's system prompt. It makes no network requests, writes no files and starts no extra model turns. Paths and any documents the agent reads can reach the selected model. Keep private data out of notes.
-- This is guidance, not enforcement. Pi can miss a relevant document. Use tests, review and explicit approval for consequential decisions. No database, background indexing or transcript storage is required.
+- Guidance is active in trusted Git checkouts, including worktrees and subdirectories. Nested repositories get their own paths. The extension skips symlinks and conflicting file types. It does not replace `AGENTS.md`.
+- Pi is instructed not to write docs during questions, reviews or tasks with narrower scope. It should skip claims that lack evidence, not create placeholders. This is model guidance, not a permission system or a guarantee. Check the diff and verify the facts.
+- The extension supplies paths and instructions, not document bodies. It does not write files itself, save transcripts, make network requests or schedule extra turns. Normal agent reads and writes can incur model usage. Paths and files Pi reads can reach the selected model. Keep secrets out of notes.
 
-To remove the extension, run `pi remove npm:@mrsmithz/pi-context`. This leaves your Markdown files intact.
+Remove with `pi remove npm:@mrsmithz/pi-context`. Existing Markdown files stay in the project.
 
 ## Development
 
-Run `node --test` for offline unit tests. CI also packs the npm tarball and exercises its manifest and prompt hook with the Pi SDK, without provider credentials.
+Use Node 24 and the pinned pnpm version via Corepack. Pi loads `index.ts` directly. No build step is required.
+
+```sh
+corepack pnpm install --frozen-lockfile --ignore-scripts
+corepack pnpm check
+corepack pnpm test
+```
+
+[CI](.github/workflows/test.yml) packs the npm artifact and checks its manifest and prompt behavior with the Pi SDK on Linux and macOS. These checks do not call a model or measure its compliance.

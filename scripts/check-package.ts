@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -30,23 +30,45 @@ try {
       cwd, agentDir, settingsManager, resourceLoader, sessionManager: SessionManager.inMemory(cwd),
     });
     try {
-      const errors = [];
+      const errors: unknown[] = [];
       await session.bindExtensions({ onError: e => errors.push(e) });
       const prompt = async () => {
-        const result = await session.extensionRunner.emitBeforeAgentStart({ prompt: 'Investigate' }, { cwd });
+        const result = await session.extensionRunner.emitBeforeAgentStart(
+          { messageType: 'user', prompt: 'Investigate' },
+          { cwd, sections: { other: 'preserved' } },
+        );
         assert.deepEqual(errors, []);
-        return result.systemPromptOptions.sections.git_engineering;
+        const sections = result.systemPromptOptions.sections;
+        assert.equal(sections?.other, 'preserved');
+        return sections.git_engineering;
       };
       if (!projectTrusted) {
         assert.equal(await prompt(), undefined);
         continue;
       }
       const text = await prompt();
+      assert.ok(text);
       assert.match(text, /\.\.\/docs\/memory\/INDEX.md/);
       assert(text.includes(join(shared, 'INDEX.md')));
       assert.doesNotMatch(text, /PRIVATE/);
       rmSync(projectIndex);
-      assert.doesNotMatch(await prompt(), /docs\/memory/);
+      const refreshed = await prompt();
+      assert.ok(refreshed);
+      assert.match(refreshed, /Create \.\.\/docs\/memory\/INDEX.md/);
+      delete process.env.PI_ENGINEERING_DIR;
+      const bootstrap = await prompt();
+      assert.ok(bootstrap);
+      assert.doesNotMatch(bootstrap, /shared standards/);
+      assert.match(bootstrap, /Create \.\.\/GLOSSARY.md/);
+      assert.match(bootstrap, /Create \.\.\/docs\/adr/);
+      assert.equal(existsSync(projectIndex), false);
+      writeFileSync(projectIndex, 'PRIVATE PROJECT BODY');
+      writeFileSync(join(root, 'project/GLOSSARY.md'), 'PRIVATE GLOSSARY');
+      mkdirSync(join(root, 'project/docs/adr'));
+      const maintained = await prompt();
+      assert.ok(maintained);
+      assert.match(maintained, /Consult \.\.\/docs\/memory\/INDEX.md/);
+      assert.doesNotMatch(maintained, /PRIVATE|Create \.\.\//);
     } finally {
       session.dispose();
     }
