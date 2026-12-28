@@ -46,6 +46,16 @@ test('trusted, opted-in checkout only; no inherited memory from parent Git roots
   assert.match(guidance(child), /consult docs\/memory\/INDEX.md/);
 });
 
+test('paths from a symlinked subdirectory resolve inside the checkout', t => {
+  const { base, repo } = fixture(t);
+  optIn(repo);
+  const src = join(repo, 'lib');
+  const alias = join(base, 'alias');
+  mkdirSync(src);
+  symlinkSync(src, alias);
+  assert.equal(guidance(alias), guidance(src));
+});
+
 test('ignores project symlink escapes and reports missing or invalid settings', t => {
   const { repo, standards } = fixture(t);
   symlinkSync(standards, join(repo, 'docs'));
