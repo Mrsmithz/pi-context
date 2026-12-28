@@ -104,11 +104,22 @@ Here the checkout is the destination, not evidence for its own claims. Pi is ask
 
 For example, a verified suite rename can retire the old path. An unavailable test repository is **not** proof a suite was deleted. Pi is instructed to preserve uncertain claims, approved standards, decisions, incident history and whole files. Review the diff: these are agent instructions, not filesystem restrictions. The extension does not commit the result.
 
+### How Pi chooses a structure
+
+Shared `init` and `update` commands load just the relevant authoring guide:
+
+| Scope | Guide | Optional example |
+| --- | --- | --- |
+| `engineering` | [Conventions, checks and exceptions](guidance/engineering.md) | [Engineering layout](examples/engineering/INDEX.md) |
+| `system` | [Business flows, contracts and test coverage](guidance/system-knowledge.md) | [System layout](examples/system-knowledge/INDEX.md) |
+
+Only `INDEX.md` is required. A Rust project can start with one short index and add `languages/rust.md` when it has enough material. Pi should keep an existing layout, link rather than duplicate facts, and never copy example content into your knowledge. Ordinary work and `/knowledge update project` do not load these guides.
+
 ## Boundaries
 
 - Guidance is active in trusted Git checkouts, including worktrees and subdirectories. Nested repositories get their own paths. The extension skips symlinks and conflicting file types. It does not replace `AGENTS.md`.
 - Pi is instructed not to write docs during questions, reviews or tasks with narrower scope. It should skip claims that lack evidence, not create placeholders. This is model guidance, not a permission system or a guarantee. Check the diff and verify the facts.
-- The extension supplies paths and instructions, not document bodies. It does not write files itself, save transcripts, make network requests or schedule background turns. Normal agent reads and writes can incur model usage. Paths and files Pi reads can reach the selected model. Keep secrets out of notes.
+- The extension supplies paths and instructions, including the relevant bundled guide for shared commands. It does not preload your documents or the example contents. It does not write files itself, save transcripts, make network requests or schedule background turns. Normal agent reads and writes can incur model usage. Paths and files Pi reads can reach the selected model. Keep secrets out of notes.
 
 Remove with `pi remove npm:@mrsmithz/pi-context`. Existing Markdown files stay in the project.
 

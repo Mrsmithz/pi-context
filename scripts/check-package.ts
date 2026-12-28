@@ -43,7 +43,9 @@ try {
       if (projectTrusted) {
         assert.match(calls[0], /Knowledge init: system/);
         assert.match(calls[0], /Trace checkout retries across services\./);
-        assert.doesNotMatch(calls[0], /PRIVATE|read shared standards|Create .*GLOSSARY/);
+        assert.match(calls[0], /System knowledge authoring guide/);
+        assert.doesNotMatch(calls[0], /Engineering authoring guide/);
+        assert.doesNotMatch(calls[0], /PRIVATE|"git_engineering"|Create \.\.\/GLOSSARY\.md/);
         await session.prompt('/knowledge update system --prune');
         await session.waitForIdle();
         assert.equal(calls.length, 1);
@@ -52,6 +54,12 @@ try {
         assert.equal(calls.length, 2);
         assert.match(calls[1], /Prune only/);
         assert.match(calls[1], /Recheck the Jest migration\./);
+        assert.match(calls[1], /Engineering authoring guide/);
+        assert.doesNotMatch(calls[1], /System knowledge authoring guide/);
+        for (const [call, scope] of [[calls[0], 'system-knowledge'], [calls[1], 'engineering']]) {
+          const example = join(realpathSync(packageDir), 'examples', scope, 'INDEX.md');
+          assert.ok(existsSync(example) && call.includes(example));
+        }
         process.env.PI_ENGINEERING_DIR = join(root, 'project');
         await session.prompt('/knowledge init engineering Compare services under ../backend.');
         await session.waitForIdle();
@@ -59,6 +67,10 @@ try {
         assert.match(calls[2], /destination only/);
         assert.match(calls[2], /Compare services under/);
         process.env.PI_ENGINEERING_DIR = shared;
+        await session.prompt('/knowledge update project');
+        await session.waitForIdle();
+        assert.equal(calls.length, 4);
+        assert.doesNotMatch(calls[3], /authoring guide|examples\/(engineering|system-knowledge)\//);
       }
       const prompt = async () => {
         const result = await session.extensionRunner.emitBeforeAgentStart(
@@ -78,7 +90,7 @@ try {
       assert.ok(text);
       assert.match(text, /\.\.\/docs\/memory\/INDEX.md/);
       assert(text.includes(join(shared, 'INDEX.md')));
-      assert.doesNotMatch(text, /PRIVATE/);
+      assert.doesNotMatch(text, /PRIVATE|authoring guide|examples\//);
       rmSync(projectIndex);
       const refreshed = await prompt();
       assert.ok(refreshed);

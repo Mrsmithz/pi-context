@@ -1,4 +1,5 @@
-import { lstatSync, realpathSync } from 'node:fs';
+import { lstatSync, readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
@@ -94,11 +95,21 @@ const commands = [
 ] as const;
 const usage = '/knowledge init engineering|system [request] or /knowledge update project|engineering|system [--prune] [request]';
 const messageType = 'pi-context:knowledge';
-const topics = {
-  engineering: 'Extract reusable practices, language conventions and checks. Label patterns Observed with sources and exceptions. Never promote them to approved policy.',
-  system: 'Map business flows to participating repositories, API/event contracts and Robot Framework or Playwright suites where present. Distinguish missing evidence from missing coverage.',
-  project: 'Maintain durable project facts and pitfalls, separating reported causes from verified behavior.',
-};
+
+function authoringGuide(scope: 'engineering' | 'system' | 'project'): string {
+  if (scope === 'project') {
+    return 'Follow existing project conventions. Maintain durable project facts and pitfalls, separating reported causes from verified behavior.';
+  }
+  const name = scope === 'engineering' ? 'engineering' : 'system-knowledge';
+  const guide = readFileSync(new URL(`./guidance/${name}.md`, import.meta.url), 'utf8').trim();
+  const example = fileURLToPath(new URL(`./examples/${name}/INDEX.md`, import.meta.url));
+  return [
+    guide,
+    'Only INDEX.md is required. Adapt the layout to the evidence. Preserve existing organization; update in place rather than regenerating. No placeholders or empty directories.',
+    'Link to one authoritative page per topic. Split long pages by responsibility or add categories only when useful.',
+    `For layout ideas only, optionally read the bundled example at ${JSON.stringify(example)}. Never copy its content, treat it as evidence or edit it.`,
+  ].join('\n');
+}
 
 function overlaps(a: string, b: string): boolean {
   return a === b || a.startsWith(b + sep) || b.startsWith(a + sep);
@@ -153,7 +164,7 @@ export function knowledgeTask(cwd: string, args: string, env: NodeJS.ProcessEnv)
     'Cite sources by repository and relative path, not private machine paths. Keep the index small and link to detail only where useful.',
     action === 'init' ? 'Create the target if missing and a concise INDEX.md linking relevant pages. Reuse existing notes; never overwrite existing work.'
       : 'Start at INDEX.md. Add supported facts and correct changed ones in place. List obsolete entries with evidence.',
-    topics[scope],
+    authoringGuide(scope),
     prune ? 'Prune only individual obsolete statements or links directly disproved by cited current evidence. Check the owning source, not just a consumer. Explain each removal. Do not delete files.'
       : 'Do not prune entries or delete files. Report proposed removals only.',
     'Preserve decisions, incidents, approved standards, uncertain claims and unrelated edits. Missing sources or age alone prove nothing. Recheck paths, avoid symlinks, secrets and nested repositories. No code changes, commits or pushes. Verify links and the diff; summarize changes, sources and gaps.',
