@@ -36,20 +36,22 @@ try {
       const calls: string[] = [];
       session.agent.prompt = async messages => { calls.push(JSON.stringify(messages)); };
       assert.ok(session.extensionRunner.getCommand('knowledge'));
-      await session.prompt('/knowledge init system');
+      await session.prompt('/knowledge init system Trace checkout retries across services.');
       await session.waitForIdle();
       assert.deepEqual(errors, []);
       assert.equal(calls.length, projectTrusted ? 1 : 0);
       if (projectTrusted) {
         assert.match(calls[0], /Knowledge init: system/);
+        assert.match(calls[0], /Trace checkout retries across services\./);
         assert.doesNotMatch(calls[0], /PRIVATE|read shared standards|Create .*GLOSSARY/);
         await session.prompt('/knowledge update system --prune');
         await session.waitForIdle();
         assert.equal(calls.length, 1);
-        await session.prompt('/knowledge update engineering --prune');
+        await session.prompt('/knowledge update engineering --prune Recheck the Jest migration.');
         await session.waitForIdle();
         assert.equal(calls.length, 2);
         assert.match(calls[1], /Prune only/);
+        assert.match(calls[1], /Recheck the Jest migration\./);
       }
       const prompt = async () => {
         const result = await session.extensionRunner.emitBeforeAgentStart(

@@ -1,6 +1,6 @@
 {
   "name": "@mrsmithz/pi-context",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Point Pi to shared engineering standards and Git-managed project notes in trusted checkouts.",
   "keywords": ["pi-package", "pi-extension", "markdown", "engineering-standards"],
   "repository": { "type": "git", "url": "git+https://github.com/Mrsmithz/pi-context.git" },
