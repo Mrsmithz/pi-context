@@ -1,9 +1,15 @@
 {
   "name": "@mrsmithz/pi-context",
-  "version": "0.1.0-pilot.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Point Pi to shared engineering standards and Git-managed project notes in trusted checkouts.",
+  "keywords": ["pi-package", "pi-extension", "markdown", "engineering-standards"],
+  "repository": { "type": "git", "url": "git+https://github.com/Mrsmithz/pi-context.git" },
+  "homepage": "https://github.com/Mrsmithz/pi-context#readme",
+  "bugs": "https://github.com/Mrsmithz/pi-context/issues",
   "type": "module",
+  "files": ["index.js"],
   "pi": { "extensions": ["./index.js"] },
   "scripts": { "test": "node --test" },
-  "peerDependencies": { "@earendil-works/pi-coding-agent": "^1.12.0" }
+  "peerDependencies": { "@earendil-works/pi-coding-agent": "*" },
+  "publishConfig": { "access": "public" }
 }

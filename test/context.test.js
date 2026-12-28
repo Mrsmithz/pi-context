@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import context, { guidance } from '../index.js';
 
 function fixture(t) {
-  const base = mkdtempSync(join(tmpdir(), 'pi-context-'));
+  const base = mkdtempSync(join(realpathSync(tmpdir()), 'pi-context-'));
   t.after(() => rmSync(base, { recursive: true, force: true }));
   const repo = join(base, 'work');
   const standards = join(base, 'shared rules');
@@ -67,6 +67,24 @@ test('ignores project symlink escapes and reports missing or invalid settings', 
   assert.throws(() => guidance(repo, '/tmp/\nnext'), /control/);
 });
 
+test('an invalid shared directory or a file named docs does not break other guidance', t => {
+  const { repo, standards } = fixture(t);
+  writeFileSync(join(repo, 'docs'), 'not a directory');
+  assert.match(guidance(repo, standards), /read shared standards/);
+  rmSync(join(repo, 'docs'));
+  optIn(repo);
+  const text = guidance(repo, join(standards, 'INDEX.md'));
+  assert.match(text, /unavailable/);
+  assert.match(text, /docs\/memory\/INDEX.md/);
+});
+
+test('a symlinked ADR directory is not offered as a source of project policy', t => {
+  const { repo, standards } = fixture(t);
+  optIn(repo);
+  symlinkSync(standards, join(repo, 'docs/adr'));
+  assert.doesNotMatch(guidance(repo), /docs\/adr/);
+});
+
 test('Pi hook respects trust, preserves other prompt sections and sees checkout changes', t => {
   const { repo } = fixture(t);
   const saved = process.env.PI_ENGINEERING_DIR;
@@ -85,7 +103,10 @@ test('Pi hook respects trust, preserves other prompt sections and sees checkout 
   assert.equal(prompt(true), undefined);
   optIn(repo);
   assert.equal(prompt(false), undefined);
-  assert.match(prompt(true), /historical evidence/);
+  const text = prompt(true);
+  assert.match(text, /historical evidence/);
+  assert.match(text, /contradictory/);
+  assert.match(text, /reported causes/);
   rmSync(join(repo, 'docs/memory/INDEX.md'));
   assert.equal(prompt(true), undefined);
 });

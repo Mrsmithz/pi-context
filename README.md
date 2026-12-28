@@ -1,33 +1,56 @@
-# pi-context (local pilot)
+# pi-context
 
-Pi 1.12.0 extension for navigating reviewed guidance and maintaining checkout-specific notes. No runtime dependencies besides Pi, no daemon, custom tools, network calls or extra turns. The agent still chooses whether to read, edit or verify things. This is not enforcement or a replacement for tests, permissions or review.
+Give Pi a starting point for shared engineering standards and project knowledge. Keep the knowledge in Markdown, review changes in Git, and let the agent read only the notes relevant to the task.
 
-## Try for one session
+## Install
 
-Inside a **trusted** Git checkout, run:
+Tested with Pi 1.12.0. Install the scoped package, not the unrelated `pi-context` package on npm:
 
 ```sh
-PI_ENGINEERING_DIR="$HOME/workspace/engineering" pi -ne -ns -e "$HOME/workspace/pi-context/index.js"
+pi install npm:@mrsmithz/pi-context
 ```
 
-This disables auto-discovered extensions and skills for that session only. Pi still loads native context files such as `AGENTS.md`; check for instructions that assume disabled tools. Omit `-ne -ns` if intentionally testing alongside your usual setup. The pilot engineering index is a draft, not a replacement for reviewed team policy. Use a reviewed local checkout of your own standards when adopting this pattern. Use its real absolute directory, not a symlink. There is no auto-pull or revision pin.
+Or try it for one session without adding it to Pi settings:
 
-- **Shared standards only:** set `PI_ENGINEERING_DIR` to a directory containing `INDEX.md`. Missing configured standards trigger guidance to disclose the gap.
-- **Project memory:** add `docs/memory/INDEX.md` in a participating checkout. A heading and links to existing knowledge suffice. The file is the opt-in; do not scaffold empty topic pages. You can omit the environment variable for memory alone.
-- With either source active, the agent also sees pointers to `GLOSSARY.md` and `docs/adr/` when present. Use accepted decisions for policy and approved exceptions, not notes. Without either source, outside Git, or without project trust, no guidance is added.
+```sh
+pi -e npm:@mrsmithz/pi-context
+```
 
-The hook checks the nearest `.git` marker (including a linked worktree) before each task. Paths and instructions, not the contents of notes, enter Pi's structured system prompt. Files read by the agent can reach the selected model. Keep sensitive details out. Use normal review for any note changes; the extension itself never writes or commits files. No automatic summarization on shutdown.
+Use a trusted Git checkout and configure one or both sources below. With neither configured the extension adds nothing to the prompt. Pi's normal `AGENTS.md` discovery is unchanged.
 
-## Example index
+## Project notes
+
+Create `docs/memory/INDEX.md` at the repository root. Start with one useful fact or link to an existing document. For example:
 
 ```md
 # Project knowledge
 
-- Retry semantics, historical trigger, evidence: [inbox](inbox.md)
+- Changing retry behavior? Read the [delivery contract](../delivery.md)
+  and run the [duplicate delivery tests](../../test/delivery.test.js).
 ```
 
-Prefer one short explanation per durable constraint. Link the test that shows the behavior. Separate externally reported causes from what the code can prove. Correct obsolete claims rather than appending competing versions. Skip routine activity. When project writes are out of scope, report discrepancies instead of editing notes.
+Use paths that exist in your repository. Ask Pi to investigate a relevant task. It gets a pointer to the index, not a copy of every document. When changing code, Pi is encouraged to correct conflicting notes, link evidence and preserve the reason for a change when the code alone can't explain it. Check the diff before committing. Historical notes are not permission to act.
 
-## Check
+## Shared standards
 
-`node --test` runs offline unit tests. The companion pilot in `../benchmarks/pi-context-20261228/` exercises the installed Pi SDK and actual serialized model requests. No global Pi configuration is needed.
+Set `PI_ENGINEERING_DIR` to the real absolute path of a trusted local directory containing `INDEX.md`:
+
+```sh
+export PI_ENGINEERING_DIR="$HOME/workspace/engineering"
+pi
+```
+
+Use this index to link to applicable standards, for example testing, error handling or language conventions. The extension never clones or updates that checkout. If the configured index is missing, Pi is asked to disclose the gap. Unset the variable to use project notes alone.
+
+## Behavior and limits
+
+- Before each task in a trusted checkout, the extension finds the nearest `.git` directory or worktree marker. Paths work from subdirectories. Nested repositories do not inherit the outer project's notes.
+- When a source is configured, the extension also points to `GLOSSARY.md` and `docs/adr/` if present. Use real files and directories, not symlinks.
+- The extension adds instructions and paths to Pi's system prompt. It makes no network requests, writes no files and starts no extra model turns. Paths and any documents the agent reads can reach the selected model. Keep private data out of notes.
+- This is guidance, not enforcement. Pi can miss a relevant document. Use tests, review and explicit approval for consequential decisions. No database, background indexing or transcript storage is required.
+
+To remove the extension, run `pi remove npm:@mrsmithz/pi-context`. This leaves your Markdown files intact.
+
+## Development
+
+Run `node --test` for offline unit tests. CI also packs the npm tarball and exercises its manifest and prompt hook with the Pi SDK, without provider credentials.
