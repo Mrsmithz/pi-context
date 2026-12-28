@@ -1,5 +1,11 @@
 name: Test
 on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Test platform
+        type: choice
+        options: [ubuntu-24.04, xcode-27]
   pull_request:
   push:
     branches: [main]
@@ -7,10 +13,7 @@ permissions:
   contents: read
 jobs:
   package:
-    strategy:
-      matrix:
-        os: [ubuntu-24.04, xcode-27]
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6

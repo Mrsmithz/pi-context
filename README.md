@@ -59,4 +59,4 @@ corepack pnpm check
 corepack pnpm test
 ```
 
-[CI](.github/workflows/test.yml) packs the npm artifact and checks its manifest and prompt behavior with the Pi SDK on Linux and macOS. These checks do not call a model or measure its compliance.
+[CI](.github/workflows/test.yml) packs the npm artifact and checks its manifest and prompt behavior with the Pi SDK on Linux. To test macOS, run the workflow manually with `xcode-27`. These checks do not call a model or measure its compliance.
