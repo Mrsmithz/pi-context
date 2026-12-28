@@ -32,7 +32,23 @@ Want docs before changing code? Ask Pi to **document this project from its sourc
 
 ## Optional shared standards
 
-Set `PI_ENGINEERING_DIR` to the real absolute path of a trusted local directory containing `INDEX.md`:
+Use one `engineering/` directory across projects. Only `INDEX.md` has a required name. The [working example](examples/engineering/INDEX.md) uses relative links so you can copy the entire directory into a separate standards repository:
+
+```text
+engineering/
+├── INDEX.md                # Which pages to read for a task
+├── principles.md           # Rules that apply across projects
+├── standards/
+│   ├── architecture.md     # Where decisions and constraints belong
+│   └── testing.md          # What evidence a change needs
+├── languages/
+│   ├── rust.md
+│   └── typescript.md
+└── practices/
+    └── code-review.md      # How to review a change
+```
+
+To try the example from the root of a `pi-context` clone, run `PI_ENGINEERING_DIR="$(pwd -P)/examples/engineering" pi`. For regular use, review and adapt the pages, then set `PI_ENGINEERING_DIR` to the real absolute path of your own directory:
 
 ```sh
 export PI_ENGINEERING_DIR="$HOME/workspace/engineering"
